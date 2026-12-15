@@ -1,6 +1,6 @@
 {
     "name": "apexseo/laravel-connector",
-    "description": "Lets the ApexSEO desktop app sign in and draft or publish posts through Laravel Sanctum.",
+    "description": "ApexSEO v2 connector for Laravel Sanctum: posts, categories, users, whitelisted settings, SEO health, and MCP endpoint.",
     "type": "library",
     "license": "proprietary",
     "require": {

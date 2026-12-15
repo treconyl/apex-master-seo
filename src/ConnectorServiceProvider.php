@@ -18,10 +18,20 @@ class ConnectorServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Per email and IP, so one attacker cannot lock an account out from everywhere; plus a per-IP cap across emails.
-        RateLimiter::for('apexseo-login', fn (Request $r) => [
-            Limit::perMinute(5)->by(Str::lower((string) $r->input('email')).'|'.$r->ip()),
-            Limit::perMinute(20)->by('ip|'.$r->ip()),
-        ]);
+        RateLimiter::for('apexseo-login', function (Request $r): array {
+            $email = $r->input('email');
+            $key = is_string($email) ? Str::lower(trim($email)) : '';
+
+            return [
+                Limit::perMinute(5)->by($key.'|'.$r->ip()),
+                Limit::perMinute(20)->by('ip|'.$r->ip()),
+            ];
+        });
+
+        $actorKey = fn (Request $r): string => (string) ($r->user()?->getKey() ?? $r->ip());
+        RateLimiter::for('apexseo-api', fn (Request $r) => Limit::perMinute(120)->by($actorKey($r)));
+        RateLimiter::for('apexseo-mcp', fn (Request $r) => Limit::perMinute(60)->by($actorKey($r)));
+
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->publishes([__DIR__.'/../config/apexseo.php' => config_path('apexseo.php')], 'apexseo-config');

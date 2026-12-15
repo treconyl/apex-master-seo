@@ -1,16 +1,53 @@
 <?php
 
-use ApexSeo\Connector\ConnectorController as C;
+use ApexSeo\Connector\Http\Controllers\AuthController;
+use ApexSeo\Connector\Http\Controllers\CategoryController;
+use ApexSeo\Connector\Http\Controllers\McpController;
+use ApexSeo\Connector\Http\Controllers\PostController;
+use ApexSeo\Connector\Http\Controllers\SettingController;
+use ApexSeo\Connector\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('api/seo')->middleware('api')->group(function () {
-    Route::get('connector', [C::class, 'connector']);
-    Route::post('login', [C::class, 'login'])->middleware('throttle:apexseo-login');
+Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function () {
+    Route::get('connector', [AuthController::class, 'connector'])->name('connector');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:apexseo-login')->name('login');
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::post('logout', [C::class, 'logout']);
-        Route::get('ping', [C::class, 'ping']);
-        Route::post('posts', [C::class, 'store']);
-        Route::post('posts/{id}/publish', [C::class, 'publish']);
+    Route::middleware(['auth:sanctum', 'throttle:apexseo-api'])->group(function () {
+        // Auth & session
+        Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('ping', [AuthController::class, 'ping'])->name('ping');
+        Route::get('me', [AuthController::class, 'me'])->name('me');
+
+        // Posts
+        Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+        Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+        Route::get('posts/{id}', [PostController::class, 'show'])->name('posts.show');
+        Route::patch('posts/{id}', [PostController::class, 'update'])->name('posts.update');
+        Route::post('posts/{id}/publish', [PostController::class, 'publish'])->name('posts.publish');
+        Route::post('posts/{id}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
+        Route::delete('posts/{id}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+        // Categories
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::patch('categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        // Users & roles
+        Route::get('roles', [UserController::class, 'roles'])->name('roles.index');
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::patch('users/{id}', [UserController::class, 'update'])->name('users.update');
+        Route::post('users/{id}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+
+        // Settings & SEO health
+        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::get('health', [SettingController::class, 'health'])->name('health');
     });
+
+    // Streamable HTTP MCP (JSON-RPC 2.0)
+    Route::post('mcp', [McpController::class, 'handle'])
+        ->middleware(['auth:sanctum', 'throttle:apexseo-mcp'])
+        ->name('mcp');
 });

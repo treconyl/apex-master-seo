@@ -1,13 +1,13 @@
-# Bộ kết nối ApexSEO cho Laravel
+# Bộ kết nối ApexSEO v2 cho Laravel
 
-Gói `apexseo/laravel-connector` cho app ApexSEO đăng nhập bằng tài khoản của website (Sanctum) rồi đọc, tạo bản nháp và đăng bài. App không lưu mật khẩu, chỉ giữ mã đăng nhập do website cấp.
+Gói `apexseo/laravel-connector` kết nối ứng dụng ApexSEO với mọi website Laravel (bao gồm `laravel-base` và `laravel-base-api`) qua Laravel Sanctum: quản lý bài viết, danh mục, người dùng/vai trò, cài đặt an toàn (whitelist), kiểm tra sức khoẻ SEO và điểm cuối MCP (JSON-RPC 2.0).
 
-Cần: Laravel 10.20 trở lên (10, 11, 12, 13), PHP 8.1+, Sanctum đã cài (Laravel 11 trở lên: `php artisan install:api`), model `User` dùng trait `Laravel\Sanctum\HasApiTokens`.
+Yêu cầu: Laravel 10.20–13, PHP 8.1+, Laravel Sanctum 3.2/4 (`php artisan install:api`), model `User` dùng trait `Laravel\Sanctum\HasApiTokens`.
 
-## Cài
+## Cài đặt nhanh
 
-1. Chép thư mục `connector/laravel` vào dự án (ví dụ `packages/apexseo-connector`) hoặc đẩy lên một kho Git riêng.
-2. Thêm vào `composer.json` của website:
+1. Chép thư mục `connector/laravel` vào dự án (ví dụ `packages/apexseo-connector`) hoặc trỏ tới kho Git riêng.
+2. Thêm repository vào `composer.json` của website:
 
    ```json
    "repositories": [
@@ -15,46 +15,89 @@ Cần: Laravel 10.20 trở lên (10, 11, 12, 13), PHP 8.1+, Sanctum đã cài (L
    ]
    ```
 
-   Dùng kho Git thì thay bằng `{ "type": "vcs", "url": "git@github.com:ten-ban/apexseo-connector.git" }`.
-3. `composer require apexseo/laravel-connector:@dev`
-4. `php artisan vendor:publish --tag=apexseo-config` rồi sửa `config/apexseo.php`: đặt `post_model` đúng model bài viết, và **phải chỉ rõ ai được đăng nhập** (xem dưới). Chưa chỉ thì mọi lần đăng nhập đều bị từ chối (403).
-5. `php artisan migrate` (tạo bảng `apexseo_refs` ghi các bài do app tạo, trên cùng kết nối CSDL với `post_model`).
-6. Mở `https://ten-mien/api/seo/connector`, thấy `{"apexseo":1,...}` là xong.
+3. Cài gói:
 
-## Ai được đăng nhập
+   ```bash
+   composer require apexseo/laravel-connector:@dev
+   ```
 
-Mặc định không ai được. Chọn **một** trong ba cách; cách đặt trước trong danh sách này quyết định:
+4. Xuất cấu hình và chạy migration:
 
-1. `users`: liệt kê email và vai trò, ví dụ `'users' => ['chu@ten-mien.vn' => 'admin', 'bientap@ten-mien.vn' => 'writer']`.
-2. `role_resolver`: một class có `__invoke($user)` trả về vai trò (chuỗi hoặc enum) hoặc `null` để từ chối.
-3. Gate `apexseo-login` trong `AppServiceProvider`: `Gate::define('apexseo-login', fn ($user) => $user->is_admin ? 'admin' : null);` (Gate trả `true`, kể cả qua `Gate::before` cho super-admin, được tính là `admin`).
+   ```bash
+   php artisan vendor:publish --tag=apexseo-config
+   php artisan migrate
+   ```
 
-Vai trò rỗng, `null` hay không có trong `abilities` thì bị từ chối. User chưa xác minh email (model có `MustVerifyEmail`) cũng bị từ chối. Vai trò được kiểm tra lại ở mỗi lần gọi, nên đổi hoặc gỡ vai trò có hiệu lực ngay.
+5. Mở `config/apexseo.php` và **chỉ rõ ai được phép đăng nhập** (mặc định từ chối tất cả — trả 403).
+6. Kiểm tra `GET https://ten-mien/api/seo/connector` trả `{"apexseo":2,"name":...,"modules":[...]}` là hoàn tất.
 
-## Cấu hình (`config/apexseo.php`)
+## Phân quyền đăng nhập (Deny-by-default)
 
-| Khoá | Ý nghĩa |
+Chọn **một** trong ba cách (cách đầu tiên được cấu hình sẽ quyết định):
+
+1. `users`: khai báo trực tiếp email → vai trò:
+   ```php
+   'users' => [
+       'admin@ten-mien.vn' => 'admin',
+       'bientap@ten-mien.vn' => 'editor',
+       'ctv@ten-mien.vn' => 'writer',
+   ],
+   ```
+2. `role_resolver`: trỏ tới class có `__invoke($user)` trả về `'admin' | 'editor' | 'writer'` (hoặc BackedEnum) hay `null` để từ chối. Phù hợp với `laravel-base` / `laravel-base-api` dùng `isStaff()`, `isSuperAdmin()`, `canAccessAdmin()`, `roles()`.
+3. Gate `apexseo-login` trong `AppServiceProvider`:
+   ```php
+   Gate::define('apexseo-login', fn ($user) => $user->isSuperAdmin() ? 'admin' : null);
+   ```
+
+Kiểm tra bảo mật bắt buộc ở mọi request:
+- Chỉ chấp nhận Sanctum `PersonalAccessToken` (từ chối cookie phiên web). Đặt `'allow_wildcard_tokens' => false` nếu muốn từ chối token thủ công có ability `['*']`.
+- Tài khoản phải đang `active` (cột `status` NULL bị từ chối mặc định trừ khi bật `allow_null_status`), chưa bị xoá mềm, đã xác minh email (nếu dùng `MustVerifyEmail`) và là `staff` (hỗ trợ cả cột `is_staff` dạng enum/boolean lẫn cột `role` khi `require_staff => true`).
+- Vai trò và ability được kiểm tra lại trực tiếp ở mỗi request; gỡ quyền, hạ cấp, vô hiệu hoá hoặc đặt lại mật khẩu sẽ thu hồi Sanctum token và xoay `remember_token` ngay.
+- Tài khoản `super-admin` chỉ có thể bị chỉnh sửa hoặc đặt lại mật khẩu bởi một `super-admin` khác.
+- Nội dung HTML bài viết/danh mục được làm sạch mặc định (`sanitize_html => true`) và các trường URL/ảnh chỉ chấp nhận `http://`, `https://` hoặc đường dẫn tương đối `/...`.
+
+## Vai trò & Quyền (`abilities`)
+
+| Vai trò | Quyền mặc định |
 |---|---|
-| `name` | Tên website hiện trong app (mặc định `APP_NAME`). |
-| `user_model` | Model đăng nhập, mặc định `App\Models\User`. |
-| `users`, `role_resolver` | Ai được đăng nhập, xem trên. |
-| `abilities` | Quyền theo vai trò: `writer` đọc và gửi nháp; `editor`, `admin` thêm quyền đăng. |
-| `post_model` | Model bài viết, mặc định `App\Models\Post`. |
-| `columns` | Cột tương ứng: `title`, `slug`, `meta_description`, `content_html`, `keyword`, `status`, `published_at`, `author`. Bảng không có cột nào thì đặt `null`. |
-| `status` | Giá trị cột trạng thái cho bản nháp và bài đã đăng. |
-| `url` | Đường dẫn công khai của bài, `{slug}` và `{id}` được thay. |
+| `writer` | `posts:read`, `posts:draft`, `categories:read`, `seo:read` |
+| `editor` | Toàn bộ quyền `writer` + `posts:publish`, `posts:delete`, `categories:write`, `settings:read` |
+| `admin` | Toàn bộ quyền `editor` + `users:read`, `users:write`, `admins:manage`, `settings:write` |
 
-## Endpoint
+## Danh sách Endpoint (`/api/seo/...`)
 
-| Endpoint | Quyền |
-|---|---|
-| `GET /api/seo/connector` | công khai |
-| `POST /api/seo/login` `{email, password, device_name}` | công khai; tối đa 5 lần/phút cho mỗi email và IP, 20 lần/phút cho mỗi IP |
-| `POST /api/seo/logout` | token |
-| `GET /api/seo/ping` | token |
-| `POST /api/seo/posts` `{client_ref, title, slug, meta_description, content_html, keyword}` | `posts:draft`; gửi lại cùng `client_ref` thì trả bài đã tạo, không tạo trùng |
-| `POST /api/seo/posts/{id}/publish` | `posts:publish`; chỉ bài do app tạo |
+| Nhóm | Endpoint | Quyền |
+|---|---|---|
+| Xác thực | `GET /connector` | Công khai (`apexseo: 2`, `modules`) |
+| | `POST /login` | Công khai; giới hạn 5/phút theo email+IP, 20/phút theo IP |
+| | `POST /logout`, `GET /ping`, `GET /me` | Sanctum token hợp lệ (REST giới hạn 120/phút) |
+| Bài viết | `GET /posts` (`status`, `category_id`, `q`, `page`, `per_page`) | `posts:read` (chỉ kèm `author.email` khi có `users:read`) |
+| | `GET /posts/{id}` | `posts:read` |
+| | `POST /posts` (hỗ trợ `client_ref` idempotent) | `posts:draft` (+ `posts:publish` nếu `status=published`) |
+| | `PATCH /posts/{id}` | `posts:draft` (+ `posts:publish` khi sửa bài đã đăng hoặc đăng/gỡ bài) |
+| | `POST /posts/{id}/publish`, `POST /posts/{id}/unpublish` | `posts:publish` |
+| | `DELETE /posts/{id}` (xoá mềm; từ chối xoá cứng nếu thiếu `deleted_at`) | `posts:delete` |
+| Danh mục | `GET /categories` (`type`, `status`, `parent_id`, `q`, tối đa 500, kèm `posts_count`) | `categories:read` |
+| | `POST /categories`, `PATCH /categories/{id}` (chặn vòng lặp cha-con), `DELETE /categories/{id}` (chặn xoá nếu còn danh mục con/bài viết) | `categories:write` |
+| Người dùng | `GET /roles` (tối đa 200), `GET /users` (`type=staff\|user`, `status`, `q`) | `users:read` |
+| | `POST /users`, `PATCH /users/{id}`, `POST /users/{id}/reset-password` | `users:write` (khách hàng) hoặc `admins:manage` (nhân viên / gán vai trò); `super-admin` chỉ do `super-admin` quản lý |
+| Cài đặt & SEO | `GET /settings` | `settings:read` (chỉ trả key trong `settings.allowed_keys`, chặn các type nhạy cảm) |
+| | `PATCH /settings` | `settings:write` (từ chối key ngoài whitelist, type nhạy cảm & giá trị/URL không hợp lệ; tự xoá cache) |
+| | `GET /health` | `seo:read` (chỉ trả mục `users` khi có thêm `users:read`) |
+| MCP | `POST /mcp` (JSON-RPC 2.0 Streamable HTTP, giới hạn 60/phút) | Sanctum token + ability tương ứng từng tool (`mcp.enabled` / `mcp.allowed_tools`) |
 
-Bản nháp tạo bằng bộ kết nối phiên bản trước (chưa có `client_ref`) không đăng được; xoá và tạo lại từ app.
+## MCP Tools (`POST /api/seo/mcp`)
 
-Chỉ token do `login` cấp mới gọi được các endpoint bài viết (cookie đăng nhập web không được). Thu hồi quyền của app: xoá token tên `ApexSEO` trong bảng `personal_access_tokens`.
+Hỗ trợ `initialize`, `notifications/initialized`, `ping`, `tools/list` (chỉ liệt kê tool mà token có quyền gọi), `tools/call` cho 12 tool:
+`list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`, `list_categories`, `create_category`, `list_users`, `create_user`, `get_settings`, `update_settings`, `seo_health`.
+
+## Ghi chú cấu hình quan trọng
+
+- `default_category_id`: đặt ID danh mục mặc định nếu bảng `posts` yêu cầu `category_id NOT NULL` mà client cũ (v1) không gửi `category_id`.
+- `publish_only_owned`: mặc định `false` ở v2 để quản lý mọi bài viết; đặt `true` nếu chỉ muốn cho phép cập nhật/đăng/gỡ/xoá các bài tạo từ ApexSEO.
+- `allow_wildcard_tokens`: mặc định `true` để tương thích token Sanctum thủ công (`['*']`); đặt `false` để buộc token phải khai báo ability tường minh.
+- `token_ttl_days`: số ngày hết hạn token khi đăng nhập qua `/login` (`null` = không tự hết hạn).
+- `sanitize_html`: mặc định `true` để lọc thẻ/thuộc tính/URI nguy hiểm khỏi HTML; đặt `false` nếu website đã chạy bộ lọc HTML riêng.
+- `allow_hard_delete`: mặc định `false` (từ chối xoá vĩnh viễn nếu model không có `SoftDeletes` hoặc cột `deleted_at`).
+- `mcp.enabled` / `mcp.allowed_tools`: bật/tắt điểm cuối `/mcp` hoặc giới hạn danh sách tool được phép gọi.
+- `settings.allowed_keys`: tuyệt đối không thêm khoá bí mật (`secret`, `token`, `password`, `credentials`) hoặc trường nhúng HTML/script thô (như `google_maps`) vào whitelist. Các dòng có `type` thuộc `password`, `secret`, `encrypted`, `token`, `script`, `code` luôn bị chặn.
