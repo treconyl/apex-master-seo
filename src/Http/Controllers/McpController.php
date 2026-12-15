@@ -18,6 +18,7 @@ class McpController extends Controller
         private readonly CategoryController $categories,
         private readonly UserController $users,
         private readonly SettingController $settings,
+        private readonly MediaController $media,
     ) {}
 
     public function handle(Request $request)
@@ -46,7 +47,7 @@ class McpController extends Controller
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => [
                     'name' => 'apexseo-laravel-connector',
-                    'version' => '2.1.0',
+                    'version' => '2.2.0',
                 ],
             ]),
             'ping' => $this->rpcResult($id, (object) []),
@@ -140,6 +141,7 @@ class McpController extends Controller
             'get_settings' => $this->settings->index($sub('GET')),
             'update_settings' => $this->settings->update($sub('PATCH', [], $args)),
             'seo_health' => $this->settings->health($sub('GET')),
+            'list_media' => $this->media->index($sub('GET', $args)),
         };
     }
 
@@ -365,6 +367,19 @@ class McpController extends Controller
                 'ability' => 'seo:read',
                 'description' => 'Get SEO health summary: post counts, missing meta, duplicate slugs, categories, and user counts (when authorized).',
                 'schema' => ['type' => 'object', 'properties' => $emptyProps],
+            ],
+            'list_media' => [
+                'ability' => 'media:read',
+                'description' => 'List the shared image library: subfolders and image files of one folder, with optional filename search (read only).',
+                'schema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'folder' => ['type' => 'string', 'description' => 'Relative subfolder of the library root; empty = root.'],
+                        'q' => ['type' => 'string'],
+                        'page' => ['type' => 'integer'],
+                        'per_page' => ['type' => 'integer'],
+                    ],
+                ],
             ],
         ];
     }

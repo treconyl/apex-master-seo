@@ -57,10 +57,11 @@ return [
         'allowed_tools' => null,
     ],
 
-    // POST /api/seo/media: images only (real MIME via finfo; SVG is always rejected).
+    // GET/POST /api/seo/media: images only (real MIME via finfo; SVG is always rejected).
     'media' => [
         'disk' => env('APEXSEO_MEDIA_DISK', 'public'),
-        'path' => 'apexseo', // files land in {path}/{Y}/{m}/{random}.{ext}
+        // Library root on the disk: the folder the site's admin already uses. Uploads land in {path}/{folder}/{random}.{ext}.
+        'path' => env('APEXSEO_MEDIA_PATH', 'images'),
         'max_kb' => 5120,
     ],
 
@@ -86,6 +87,7 @@ return [
             'posts:publish',
             'posts:delete',
             'posts:preview',
+            'media:read',
             'media:write',
             'categories:read',
             'categories:write',
@@ -98,6 +100,7 @@ return [
             'posts:publish',
             'posts:delete',
             'posts:preview',
+            'media:read',
             'media:write',
             'categories:read',
             'categories:write',
@@ -133,7 +136,8 @@ return [
     'default_category_id' => env('APEXSEO_DEFAULT_CATEGORY_ID'),
     // Set true to restrict update/publish/unpublish/delete to posts originally created via ApexSEO (v1 strict mode).
     'publish_only_owned' => false,
-    // Public post URL template; {slug} and {id} are replaced.
+    // Public post URL template; {slug} and {id} are replaced. Use an array keyed by category type
+    // when routes differ per type: ['post' => '/bai-viet/{slug}', 'product' => '/san-pham/{slug}', 'default' => '/{slug}'].
     'url' => '/{slug}',
 
     // Category column mapping.

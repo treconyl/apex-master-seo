@@ -62,7 +62,7 @@ class PostController extends Controller
         $canReadUsers = $this->auth->hasAbility($request, 'users:read');
 
         return [
-            'data' => collect($paginator->items())->map(fn (Model $p) => $this->serialize($p, false, $canReadUsers))->values()->all(),
+            'data' => collect($this->warmTypes($paginator->items()))->map(fn (Model $p) => $this->serialize($p, false, $canReadUsers))->values()->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'per_page' => $paginator->perPage(),
@@ -402,6 +402,51 @@ class PostController extends Controller
         }
     }
 
+    /** @var array<string,?string> category id => type, filled once per page */
+    private array $catTypes = [];
+
+    /** @param iterable<Model> $posts */
+    private function warmTypes(iterable $posts): iterable
+    {
+        $col = ModelSchema::col('columns', 'category_id');
+        $ids = [];
+        foreach ($posts as $p) {
+            $id = $col ? ModelSchema::scalarAttr($p, $col) : null;
+            if ($id !== null && ! array_key_exists((string) $id, $this->catTypes)) {
+                $ids[(string) $id] = $id;
+            }
+        }
+        $cat = is_array(config('apexseo.url')) && $ids !== [] ? ModelSchema::optionalModel('category_model') : null;
+        $typeCol = ModelSchema::col('category_columns', 'type');
+        $found = [];
+        if ($cat && $typeCol && ModelSchema::hasColumn($cat, $typeCol)) {
+            $key = $cat->getKeyName();
+            $found = $cat->newQueryWithoutScopes()->whereIn($key, array_values($ids))->pluck($typeCol, $key)->all();
+        }
+        foreach ($ids as $k => $_) {
+            $this->catTypes[$k] = isset($found[$k]) ? (string) $found[$k] : null;
+        }
+
+        return $posts;
+    }
+
+    /** `apexseo.url` is a string pattern, or an array keyed by category type with a `default` key. */
+    private function postUrl(Model $p, string $slug): string
+    {
+        $pattern = config('apexseo.url', '/{slug}');
+        if (is_array($pattern)) {
+            $col = ModelSchema::col('columns', 'category_id');
+            $id = $col ? ModelSchema::scalarAttr($p, $col) : null;
+            if ($id !== null && ! array_key_exists((string) $id, $this->catTypes)) {
+                $this->warmTypes([$p]);
+            }
+            $type = $id !== null ? ($this->catTypes[(string) $id] ?? null) : null;
+            $pattern = $pattern[$type] ?? $pattern['default'] ?? '/{slug}';
+        }
+
+        return url(strtr((string) $pattern, ['{slug}' => $slug, '{id}' => (string) $p->getKey()]));
+    }
+
     private function serialize(Model $p, bool $includeContent, bool $includeAuthorEmail): array
     {
         $get = fn (?string $col) => ModelSchema::scalarAttr($p, $col);
@@ -411,7 +456,7 @@ class PostController extends Controller
             'id' => $p->getKey(),
             'title' => $get(ModelSchema::col('columns', 'title')),
             'slug' => $slug,
-            'url' => url(strtr((string) config('apexseo.url', '/{slug}'), ['{slug}' => (string) $slug, '{id}' => (string) $p->getKey()])),
+            'url' => $this->postUrl($p, (string) $slug),
             'status' => $get(ModelSchema::col('columns', 'status')),
             'category_id' => $get(ModelSchema::col('columns', 'category_id')),
             'author_id' => $get(ModelSchema::col('columns', 'author')),

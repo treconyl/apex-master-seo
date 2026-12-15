@@ -84,7 +84,8 @@ Kiểm tra bảo mật bắt buộc ở mọi request:
 | Cài đặt & SEO | `GET /settings` | `settings:read` (chỉ trả key trong `settings.allowed_keys`, chặn các type nhạy cảm) |
 | | `PATCH /settings` | `settings:write` (từ chối key ngoài whitelist, type nhạy cảm & giá trị/URL không hợp lệ; tự xoá cache) |
 | | `GET /health` | `seo:read` (chỉ trả mục `users` khi có thêm `users:read`) |
-| Media | `POST /media` (multipart `file`, `alt`; jpeg/png/webp/gif, mặc định tối đa 5 MB, từ chối SVG; 20/phút) | `media:write` (editor trở lên). Chỉ REST: MCP không truyền được tệp nên không có tool `upload_media` |
+| Media | `GET /media` (`folder`, `q`, `page`, `per_page` tối đa 100): thư mục con + ảnh của một thư mục trong thư viện chung (`media.path`, mặc định `images`) | `media:read` (editor trở lên; MCP tool `list_media`) |
+| | `POST /media` (multipart `file`, `alt`, `folder` tuỳ chọn; jpeg/png/webp/gif, mặc định tối đa 5 MB, từ chối SVG; 20/phút); `path` trả về tính từ thư mục gốc thư viện | `media:write` (editor trở lên). Chỉ REST: MCP không truyền được tệp nên không có tool `upload_media` |
 | Xem trước | `POST /preview` (`title`, `content`, `image`, `category_id`, `meta_title`, `meta_description`) trả `{url, expires_at}`; `GET /seo-preview/{id}` (URL ký, hết hạn 30 phút, `noindex`, `no-store`, không ghi DB) | `posts:preview` (editor trở lên) |
 | MCP | `POST /mcp` (JSON-RPC 2.0 Streamable HTTP, giới hạn 60/phút) | Sanctum token + ability tương ứng từng tool (`mcp.enabled` / `mcp.allowed_tools`) |
 
@@ -95,6 +96,7 @@ Hỗ trợ `initialize`, `notifications/initialized`, `ping`, `tools/list` (ch�
 
 ## Ghi chú cấu hình quan trọng
 
+- `url`: mẫu URL công khai của bài (`{slug}`, `{id}`). Có thể là chuỗi, hoặc mảng theo `type` của danh mục, `default` dùng khi không rõ loại: `'url' => ['post' => '/bai-viet/{slug}', 'product' => '/san-pham/{slug}', 'default' => '/{slug}']`.
 - `default_category_id`: đặt ID danh mục mặc định nếu bảng `posts` yêu cầu `category_id NOT NULL` mà client cũ (v1) không gửi `category_id`.
 - `publish_only_owned`: mặc định `false` ở v2 để quản lý mọi bài viết; đặt `true` nếu chỉ muốn cho phép cập nhật/đăng/gỡ/xoá các bài tạo từ ApexSEO.
 - `allow_wildcard_tokens`: mặc định `true` để tương thích token Sanctum thủ công (`['*']`); đặt `false` để buộc token phải khai báo ability tường minh.

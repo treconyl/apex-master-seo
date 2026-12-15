@@ -80,7 +80,8 @@ abstract class TestCase extends Base
 
     protected function bearer(string $email): array
     {
-        $u = TestUser::create(['name' => $email, 'email' => $email, 'password' => 'x']);
+        $u = TestUser::firstOrCreate(['email' => $email], ['name' => $email, 'password' => 'x']);
+        $this->app['auth']->forgetGuards(); // a second user in one test must not reuse the first request's guard user
 
         return ['Authorization' => 'Bearer '.$u->createToken('t', ['*'])->plainTextToken, 'Accept' => 'application/json'];
     }

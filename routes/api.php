@@ -30,6 +30,7 @@ Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function ()
         Route::delete('posts/{id}', [PostController::class, 'destroy'])->name('posts.destroy');
 
         // Media & draft preview
+        Route::get('media', [MediaController::class, 'index'])->name('media.index');
         Route::post('media', [MediaController::class, 'store'])->middleware('throttle:apexseo-upload')->name('media.store');
         Route::post('preview', [PreviewController::class, 'store'])->middleware('throttle:apexseo-upload')->name('preview.store');
 
