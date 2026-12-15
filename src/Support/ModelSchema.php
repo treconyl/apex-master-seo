@@ -337,9 +337,10 @@ class ModelSchema
         };
     }
 
-    public static function sanitizeHtml(?string $html): ?string
+    /** $force ignores `sanitize_html=false` (used for unsaved preview content the host never purifies). */
+    public static function sanitizeHtml(?string $html, bool $force = false): ?string
     {
-        if ($html === null || $html === '' || (function_exists('config') && ! config('apexseo.sanitize_html', true))) {
+        if ($html === null || $html === '' || (! $force && function_exists('config') && ! config('apexseo.sanitize_html', true))) {
             return $html;
         }
 
@@ -403,12 +404,8 @@ class ModelSchema
                     if (str_starts_with($name, 'on') || in_array($name, ['srcdoc', 'formaction', 'xlink:href'], true)) {
                         $child->removeAttribute($attr->name);
                     } elseif ($name === 'style') {
-                        $decoded = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                        $noComments = preg_replace('#/\*.*?\*/#s', '', $decoded) ?? '';
-                        $norm = preg_replace('/[\x00-\x20\x7F]+/', '', strtolower($noComments)) ?? '';
-                        if (str_contains($decoded, '\\') || preg_match('/(?:expression|javascript|vbscript|behavior|-moz-binding|@import|url\()/i', $norm)) {
-                            $child->removeAttribute($attr->name);
-                        }
+                        $css = self::filterStyle($val);
+                        $css === '' ? $child->removeAttribute($attr->name) : $child->setAttribute($attr->name, $css);
                     } elseif ($name === 'srcset') {
                         foreach (array_filter(array_map('trim', explode(',', $val))) as $part) {
                             $url = preg_split('/\s+/', $part)[0] ?? '';
@@ -425,6 +422,32 @@ class ModelSchema
             }
             self::cleanHtmlNode($child, $blockedTags);
         }
+    }
+
+    private const STYLE_ALLOW = [
+        'float', 'margin', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom',
+        'width', 'max-width', 'height', 'display', 'text-align', 'clear',
+    ];
+
+    /** Keep only allow-listed declarations; drop any with url(, expression or javascript, or CSS escapes. */
+    private static function filterStyle(string $css): string
+    {
+        $css = preg_replace('#/\*.*?\*/#s', '', html_entity_decode($css, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '';
+        $keep = [];
+        foreach (explode(';', $css) as $decl) {
+            if (! str_contains($decl, ':')) {
+                continue;
+            }
+            [$prop, $value] = array_map('trim', explode(':', $decl, 2));
+            $norm = preg_replace('/[\x00-\x20\x7F]+/', '', strtolower($value)) ?? '';
+            if (! in_array(strtolower($prop), self::STYLE_ALLOW, true) || str_contains($value, '\\')
+                || preg_match('/url\(|expression|javascript|vbscript|@import/', $norm)) {
+                continue;
+            }
+            $keep[] = strtolower($prop).': '.$value;
+        }
+
+        return implode('; ', $keep);
     }
 
     private static function isSafeHtmlUrl(string $value, bool $allowMailTel): bool

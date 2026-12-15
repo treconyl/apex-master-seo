@@ -24,5 +24,17 @@
                 "ApexSeo\\Connector\\ConnectorServiceProvider"
             ]
         }
+    },
+    "require-dev": {
+        "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^10.5|^11.0|^12.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ApexSeo\\Connector\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     }
 }

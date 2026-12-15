@@ -57,6 +57,21 @@ return [
         'allowed_tools' => null,
     ],
 
+    // POST /api/seo/media: images only (real MIME via finfo; SVG is always rejected).
+    'media' => [
+        'disk' => env('APEXSEO_MEDIA_DISK', 'public'),
+        'path' => 'apexseo', // files land in {path}/{Y}/{m}/{random}.{ext}
+        'max_kb' => 5120,
+    ],
+
+    // Draft preview (POST /api/seo/preview -> signed GET /seo-preview/{id}).
+    // preview_view: host Blade view receiving $post (unsaved model); null = auto-detect posts.show, post.show, blog.show, frontend.post.detail, else built-in.
+    'preview_view' => null,
+    // Built-in view only: layout to extend (e.g. 'layouts.app') and the section name that holds page content.
+    'preview_layout' => null,
+    'preview_section' => 'content',
+    'preview_ttl_minutes' => 30,
+
     // Token abilities granted per connector role.
     'abilities' => [
         'writer' => [
@@ -70,6 +85,8 @@ return [
             'posts:draft',
             'posts:publish',
             'posts:delete',
+            'posts:preview',
+            'media:write',
             'categories:read',
             'categories:write',
             'settings:read',
@@ -80,6 +97,8 @@ return [
             'posts:draft',
             'posts:publish',
             'posts:delete',
+            'posts:preview',
+            'media:write',
             'categories:read',
             'categories:write',
             'users:read',

@@ -32,6 +32,9 @@ class ConnectorServiceProvider extends ServiceProvider
         RateLimiter::for('apexseo-api', fn (Request $r) => Limit::perMinute(120)->by($actorKey($r)));
         RateLimiter::for('apexseo-mcp', fn (Request $r) => Limit::perMinute(60)->by($actorKey($r)));
 
+        RateLimiter::for('apexseo-upload', fn (Request $r) => Limit::perMinute(20)->by($actorKey($r)));
+
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'apexseo');
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->publishes([__DIR__.'/../config/apexseo.php' => config_path('apexseo.php')], 'apexseo-config');

@@ -3,7 +3,9 @@
 use ApexSeo\Connector\Http\Controllers\AuthController;
 use ApexSeo\Connector\Http\Controllers\CategoryController;
 use ApexSeo\Connector\Http\Controllers\McpController;
+use ApexSeo\Connector\Http\Controllers\MediaController;
 use ApexSeo\Connector\Http\Controllers\PostController;
+use ApexSeo\Connector\Http\Controllers\PreviewController;
 use ApexSeo\Connector\Http\Controllers\SettingController;
 use ApexSeo\Connector\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,10 @@ Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function ()
         Route::post('posts/{id}/publish', [PostController::class, 'publish'])->name('posts.publish');
         Route::post('posts/{id}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
         Route::delete('posts/{id}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+        // Media & draft preview
+        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:apexseo-upload')->name('media.store');
+        Route::post('preview', [PreviewController::class, 'store'])->middleware('throttle:apexseo-upload')->name('preview.store');
 
         // Categories
         Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -51,3 +57,9 @@ Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function ()
         ->middleware(['auth:sanctum', 'throttle:apexseo-mcp'])
         ->name('mcp');
 });
+
+// Signed, expiring, noindex draft preview rendered by the host's own theme.
+Route::get('seo-preview/{id}', [PreviewController::class, 'show'])
+    ->middleware(['web', 'signed'])
+    ->where('id', '[A-Za-z0-9]{40}')
+    ->name('apexseo.preview');

@@ -84,6 +84,8 @@ Kiểm tra bảo mật bắt buộc ở mọi request:
 | Cài đặt & SEO | `GET /settings` | `settings:read` (chỉ trả key trong `settings.allowed_keys`, chặn các type nhạy cảm) |
 | | `PATCH /settings` | `settings:write` (từ chối key ngoài whitelist, type nhạy cảm & giá trị/URL không hợp lệ; tự xoá cache) |
 | | `GET /health` | `seo:read` (chỉ trả mục `users` khi có thêm `users:read`) |
+| Media | `POST /media` (multipart `file`, `alt`; jpeg/png/webp/gif, mặc định tối đa 5 MB, từ chối SVG; 20/phút) | `media:write` (editor trở lên). Chỉ REST: MCP không truyền được tệp nên không có tool `upload_media` |
+| Xem trước | `POST /preview` (`title`, `content`, `image`, `category_id`, `meta_title`, `meta_description`) trả `{url, expires_at}`; `GET /seo-preview/{id}` (URL ký, hết hạn 30 phút, `noindex`, `no-store`, không ghi DB) | `posts:preview` (editor trở lên) |
 | MCP | `POST /mcp` (JSON-RPC 2.0 Streamable HTTP, giới hạn 60/phút) | Sanctum token + ability tương ứng từng tool (`mcp.enabled` / `mcp.allowed_tools`) |
 
 ## MCP Tools (`POST /api/seo/mcp`)
@@ -101,3 +103,11 @@ Hỗ trợ `initialize`, `notifications/initialized`, `ping`, `tools/list` (ch�
 - `allow_hard_delete`: mặc định `false` (từ chối xoá vĩnh viễn nếu model không có `SoftDeletes` hoặc cột `deleted_at`).
 - `mcp.enabled` / `mcp.allowed_tools`: bật/tắt điểm cuối `/mcp` hoặc giới hạn danh sách tool được phép gọi.
 - `settings.allowed_keys`: tuyệt đối không thêm khoá bí mật (`secret`, `token`, `password`, `credentials`) hoặc trường nhúng HTML/script thô (như `google_maps`) vào whitelist. Các dòng có `type` thuộc `password`, `secret`, `encrypted`, `token`, `script`, `code` luôn bị chặn.
+
+## Media & xem trước (v2.1)
+
+- Chạy `php artisan storage:link` để ảnh trên đĩa `public` truy cập được. Đổi đĩa/đường dẫn/dung lượng ở `media.disk`, `media.path`, `media.max_kb`.
+- Nếu đã publish `config/apexseo.php` từ v2.0, hãy thêm ability `posts:preview` và `media:write` cho `editor` và `admin`.
+- Xem trước dùng view của website: `preview_view` (hoặc tự dò `posts.show`, `post.show`, `blog.show`, `frontend.post.detail`) nhận biến `$post` (model chưa lưu) và `$category`. View lỗi thì dùng view tối giản có sẵn, có thể `extends` layout qua `preview_layout` + `preview_section`.
+- Route `/seo-preview/{id}` cần cache hoạt động giữa các request (không dùng driver `array`). Nội dung luôn được lọc HTML kể cả khi `sanitize_html=false`.
+- Chạy test: `composer install && vendor/bin/phpunit`.

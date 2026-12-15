@@ -12,7 +12,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class Authorizer
 {
-    public const MODULES = ['posts', 'categories', 'users', 'settings', 'seo', 'mcp'];
+    public const MODULES = ['posts', 'categories', 'users', 'settings', 'seo', 'media', 'preview', 'mcp'];
 
     /** Resolve the ApexSEO connector role for $user, or null (deny by default). */
     public function role(mixed $user): ?string
