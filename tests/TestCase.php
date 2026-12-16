@@ -1,8 +1,8 @@
 <?php
 
-namespace ApexSeo\Connector\Tests;
+namespace Treconyl\ApexMasterSeo\Tests;
 
-use ApexSeo\Connector\ConnectorServiceProvider;
+use Treconyl\ApexMasterSeo\ConnectorServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Schema;

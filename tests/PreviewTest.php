@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector\Tests;
+namespace Treconyl\ApexMasterSeo\Tests;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +59,7 @@ class PreviewTest extends TestCase
 
     public function test_style_filter_keeps_only_allow_listed_properties(): void
     {
-        $out = \ApexSeo\Connector\Support\ModelSchema::sanitizeHtml(
+        $out = \Treconyl\ApexMasterSeo\Support\ModelSchema::sanitizeHtml(
             '<p style="float:left; color:red; position:fixed; margin-left: 4px; width:url(x); height:expression(1); display:javascript:x; text-align:center">a</p>'
             .'<p style="background:url(http://x/y.png)">b</p>'
         , true);

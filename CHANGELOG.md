@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- Package renamed to `treconyl/apex-master-seo`, namespace `Treconyl\ApexMasterSeo` (provider `Treconyl\ApexMasterSeo\ConnectorServiceProvider`). It `replace`s `apexseo/laravel-connector`, so existing constraints stay satisfied.
+- Unchanged: config file and keys, env vars, routes and names, publish tags, abilities, API contract.
+- Move a site: `composer remove apexseo/laravel-connector && composer require treconyl/apex-master-seo:^2.2`, then `php artisan optimize:clear` (cached provider class name).
+
 ## 2.2.0
 
 - Shared image library: `GET /api/seo/media?folder=&page=&per_page=&q=` lists subfolders and image files under `media.path` (default now `images`, env `APEXSEO_MEDIA_PATH`); new ability `media:read` (editor, admin) and MCP tool `list_media`. Hosts with a published `config/apexseo.php` must add `media:read` and set `media.path`. Existing tokens lack `media:read`: sign the site account in again in the app to list media.

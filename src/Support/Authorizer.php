@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector\Support;
+namespace Treconyl\ApexMasterSeo\Support;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;

@@ -1,13 +1,13 @@
 <?php
 
-use ApexSeo\Connector\Http\Controllers\AuthController;
-use ApexSeo\Connector\Http\Controllers\CategoryController;
-use ApexSeo\Connector\Http\Controllers\McpController;
-use ApexSeo\Connector\Http\Controllers\MediaController;
-use ApexSeo\Connector\Http\Controllers\PostController;
-use ApexSeo\Connector\Http\Controllers\PreviewController;
-use ApexSeo\Connector\Http\Controllers\SettingController;
-use ApexSeo\Connector\Http\Controllers\UserController;
+use Treconyl\ApexMasterSeo\Http\Controllers\AuthController;
+use Treconyl\ApexMasterSeo\Http\Controllers\CategoryController;
+use Treconyl\ApexMasterSeo\Http\Controllers\McpController;
+use Treconyl\ApexMasterSeo\Http\Controllers\MediaController;
+use Treconyl\ApexMasterSeo\Http\Controllers\PostController;
+use Treconyl\ApexMasterSeo\Http\Controllers\PreviewController;
+use Treconyl\ApexMasterSeo\Http\Controllers\SettingController;
+use Treconyl\ApexMasterSeo\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function () {

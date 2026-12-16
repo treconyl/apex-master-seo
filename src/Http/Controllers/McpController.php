@@ -1,8 +1,8 @@
 <?php
 
-namespace ApexSeo\Connector\Http\Controllers;
+namespace Treconyl\ApexMasterSeo\Http\Controllers;
 
-use ApexSeo\Connector\Support\Authorizer;
+use Treconyl\ApexMasterSeo\Support\Authorizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -47,7 +47,7 @@ class McpController extends Controller
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => [
                     'name' => 'apexseo-laravel-connector',
-                    'version' => '2.2.0',
+                    'version' => '2.2.1',
                 ],
             ]),
             'ping' => $this->rpcResult($id, (object) []),

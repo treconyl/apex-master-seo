@@ -1,8 +1,8 @@
 <?php
 
-namespace ApexSeo\Connector\Http\Controllers;
+namespace Treconyl\ApexMasterSeo\Http\Controllers;
 
-use ApexSeo\Connector\Support\Authorizer;
+use Treconyl\ApexMasterSeo\Support\Authorizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;

@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector\Tests;
+namespace Treconyl\ApexMasterSeo\Tests;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;

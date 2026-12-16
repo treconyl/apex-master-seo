@@ -1,9 +1,9 @@
 <?php
 
-namespace ApexSeo\Connector\Http\Controllers;
+namespace Treconyl\ApexMasterSeo\Http\Controllers;
 
-use ApexSeo\Connector\Support\Authorizer;
-use ApexSeo\Connector\Support\ModelSchema;
+use Treconyl\ApexMasterSeo\Support\Authorizer;
+use Treconyl\ApexMasterSeo\Support\ModelSchema;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;

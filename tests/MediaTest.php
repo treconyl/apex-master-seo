@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector\Tests;
+namespace Treconyl\ApexMasterSeo\Tests;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

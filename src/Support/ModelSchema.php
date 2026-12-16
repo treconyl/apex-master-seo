@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector\Support;
+namespace Treconyl\ApexMasterSeo\Support;
 
 use BackedEnum;
 use Closure;

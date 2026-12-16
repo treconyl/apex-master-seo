@@ -1,6 +1,6 @@
 <?php
 
-namespace ApexSeo\Connector;
+namespace Treconyl\ApexMasterSeo;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
