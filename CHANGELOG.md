@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+- Generic content API for models other than posts (products, static pages, projects…): `GET /api/seo/content` lists the configured types with totals; `GET /api/seo/content/{type}` lists items (`status`, `category_id`, `q` on title and slug, `page`, `per_page` ≤ 100, newest update first); `GET /api/seo/content/{type}/{id}` returns one with `content_html`; `PATCH /api/seo/content/{type}/{id}` updates title, slug, content, meta and image. Status never changes through this route, slugs stay unique, HTML is sanitized, `publish_only_owned` refuses it.
+- New config `content`: one entry per type with `model`, `label`, `url` pattern and optional `columns` overrides (`null` = the table lacks that field). Defaults ship `product` (`App\Models\Product`, `/san-pham/{slug}`, title in `name`) and `page` (`App\Models\Page`, `/page/{slug}`); a type whose model class is missing is skipped.
+- New abilities `content:read` (writer, editor, admin) and `content:write` (editor, admin). Hosts with a published `config/apexseo.php` must add them; existing tokens lack them, so sign the site account in again in the app.
+- Categories now return their public `url` from the new `category_url` key (string, or array keyed by type plus `default`; `null` = no url).
+- Unchanged: every existing route and response field.
+
 ## 2.2.1
 
 - Package renamed to `treconyl/apex-master-seo`, namespace `Treconyl\ApexMasterSeo` (provider `Treconyl\ApexMasterSeo\ConnectorServiceProvider`). It `replace`s `apexseo/laravel-connector`, so existing constraints stay satisfied.

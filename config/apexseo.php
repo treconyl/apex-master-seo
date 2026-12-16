@@ -79,6 +79,7 @@ return [
             'posts:read',
             'posts:draft',
             'categories:read',
+            'content:read',
             'seo:read',
         ],
         'editor' => [
@@ -91,6 +92,8 @@ return [
             'media:write',
             'categories:read',
             'categories:write',
+            'content:read',
+            'content:write',
             'settings:read',
             'seo:read',
         ],
@@ -104,6 +107,8 @@ return [
             'media:write',
             'categories:read',
             'categories:write',
+            'content:read',
+            'content:write',
             'users:read',
             'users:write',
             'admins:manage',
@@ -139,6 +144,29 @@ return [
     // Public post URL template; {slug} and {id} are replaced. Use an array keyed by category type
     // when routes differ per type: ['post' => '/bai-viet/{slug}', 'product' => '/san-pham/{slug}', 'default' => '/{slug}'].
     'url' => '/{slug}',
+
+    // Public category URL; {slug} and {id} are replaced. A string, or an array keyed by category type with a `default` key.
+    // null = the connector returns no category URL. Default matches the laravel-base route `chuyen-muc/{slug}`.
+    'category_url' => '/chuyen-muc/{slug}',
+
+    // Other content models listed by GET /api/seo/content and edited (SEO fields only) by PATCH /api/seo/content/{type}/{id}.
+    // A type whose model class does not exist is skipped. `columns` overrides only the fields that differ from:
+    // title, slug, content_html=>content, meta_title, meta_description, meta_keywords, category_id, image, status, published_at
+    // (set a field to null when the table lacks it). Defaults match the laravel-base template.
+    'content' => [
+        'product' => [
+            'model' => 'App\Models\Product',
+            'label' => 'Sản phẩm',
+            'url' => '/san-pham/{slug}',
+            'columns' => ['title' => 'name'],
+        ],
+        'page' => [
+            'model' => 'App\Models\Page',
+            'label' => 'Trang',
+            'url' => '/page/{slug}',
+            'columns' => ['category_id' => null],
+        ],
+    ],
 
     // Category column mapping.
     'category_columns' => [

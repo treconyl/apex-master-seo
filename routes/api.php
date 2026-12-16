@@ -2,6 +2,7 @@
 
 use Treconyl\ApexMasterSeo\Http\Controllers\AuthController;
 use Treconyl\ApexMasterSeo\Http\Controllers\CategoryController;
+use Treconyl\ApexMasterSeo\Http\Controllers\ContentController;
 use Treconyl\ApexMasterSeo\Http\Controllers\McpController;
 use Treconyl\ApexMasterSeo\Http\Controllers\MediaController;
 use Treconyl\ApexMasterSeo\Http\Controllers\PostController;
@@ -28,6 +29,12 @@ Route::prefix('api/seo')->name('apexseo.')->middleware('api')->group(function ()
         Route::post('posts/{id}/publish', [PostController::class, 'publish'])->name('posts.publish');
         Route::post('posts/{id}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
         Route::delete('posts/{id}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+        // Other content models (products, pages…) from `apexseo.content`
+        Route::get('content', [ContentController::class, 'types'])->name('content.types');
+        Route::get('content/{type}', [ContentController::class, 'index'])->name('content.index');
+        Route::get('content/{type}/{id}', [ContentController::class, 'show'])->name('content.show');
+        Route::patch('content/{type}/{id}', [ContentController::class, 'update'])->name('content.update');
 
         // Media & draft preview
         Route::get('media', [MediaController::class, 'index'])->name('media.index');

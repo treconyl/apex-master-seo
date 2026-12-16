@@ -99,6 +99,8 @@ Token `['*']` chỉ được chấp nhận khi `allow_wildcard_tokens = true` (m
 | `default_category_id` (`APEXSEO_DEFAULT_CATEGORY_ID`) | `null` | Danh mục mặc định khi `category_id` là NOT NULL mà client không gửi |
 | `publish_only_owned` | `false` | Chỉ cho sửa/đăng/gỡ/xoá bài do Apex SEO Master tạo |
 | `url` | `/{slug}` | Mẫu URL công khai (`{slug}`, `{id}`); hoặc mảng theo `type` danh mục kèm `default` |
+| `category_url` | `/chuyen-muc/{slug}` | Mẫu URL công khai của danh mục (chuỗi, hoặc mảng theo `type` kèm `default`; `null` = không trả url) |
+| `content` | `product`, `page` | Các loại nội dung khác bài viết: mỗi loại có `model`, `label`, `url`, `columns` (ánh xạ cột, `null` = bảng không có cột đó). Loại có model không tồn tại sẽ bị bỏ qua |
 | `settings.allowed_keys` | danh sách an toàn | Whitelist cài đặt; không bao giờ thêm khoá bí mật hay mã nhúng |
 
 ## API
@@ -121,6 +123,9 @@ Tiền tố `/api/seo`. Mọi route trừ `connector` và `login` cần Sanctum 
 | POST | `/media` | `media:write` | Tải ảnh lên (multipart `file`, `alt`, `folder`) |
 | POST | `/preview` | `posts:preview` | Tạo link xem trước bản nháp, trả `{url, expires_at}` |
 | GET | `/seo-preview/{id}` | URL có chữ ký | Trang xem trước (ngoài tiền tố `/api/seo`) |
+| GET | `/content` | `content:read` | Các loại nội dung đã cấu hình (sản phẩm, trang…) kèm số lượng |
+| GET | `/content/{type}`, `/content/{type}/{id}` | `content:read` | Danh sách (`status`, `category_id`, `q`, `page`, `per_page` ≤ 100) / chi tiết kèm `content_html` |
+| PATCH | `/content/{type}/{id}` | `content:write` | Sửa tiêu đề, slug, nội dung, meta, ảnh; không bao giờ đổi trạng thái |
 | GET | `/categories` | `categories:read` | Danh sách danh mục (`type`, `status`, `parent_id`, `q`) |
 | POST, PATCH, DELETE | `/categories`, `/categories/{id}` | `categories:write` | Tạo / sửa / xoá danh mục |
 | GET | `/roles`, `/users` | `users:read` | Vai trò, người dùng (`type`, `status`, `q`) |
@@ -138,8 +143,8 @@ Tool MCP: `list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`
 
 | Vai trò | Ability |
 |---|---|
-| `writer` | `posts:read`, `posts:draft`, `categories:read`, `seo:read` |
-| `editor` | `writer` + `posts:publish`, `posts:delete`, `posts:preview`, `media:read`, `media:write`, `categories:write`, `settings:read` |
+| `writer` | `posts:read`, `posts:draft`, `categories:read`, `content:read`, `seo:read` |
+| `editor` | `writer` + `posts:publish`, `posts:delete`, `posts:preview`, `media:read`, `media:write`, `categories:write`, `content:write`, `settings:read` |
 | `admin` | `editor` + `users:read`, `users:write`, `admins:manage`, `settings:write` |
 
 **Giới hạn tần suất**
@@ -172,7 +177,7 @@ php artisan optimize:clear
 
 `optimize:clear` xoá tên class provider cũ đã cache. Cấu hình, biến môi trường, route, ability và API không đổi; không cần sửa gì khác trên website. Gói mới khai báo `replace` cho tên cũ nên ràng buộc `apexseo/laravel-connector` hiện có vẫn được thoả.
 
-Nếu website đã xuất `config/apexseo.php` từ trước, thêm `posts:preview`, `media:read`, `media:write` cho `editor` và `admin`, rồi đặt `media.path`. Token cũ thiếu ability mới: đăng nhập lại tài khoản website trong ứng dụng.
+Nếu website đã xuất `config/apexseo.php` từ trước, thêm `posts:preview`, `media:read`, `media:write`, `content:write` cho `editor` và `admin`, `content:read` cho cả ba vai trò, rồi đặt `media.path` và khai báo `content`, `category_url` nếu cần. Token cũ thiếu ability mới: đăng nhập lại tài khoản website trong ứng dụng.
 
 ## Kiểm thử
 
@@ -255,11 +260,11 @@ $user->createToken('Apex SEO Master', ['posts:read', 'posts:draft', 'seo:read'])
 
 ## Configuration
 
-See the Vietnamese table above: keys, defaults and env vars (`APEXSEO_NAME`, `APEXSEO_MEDIA_DISK`, `APEXSEO_MEDIA_PATH`, `APEXSEO_DEFAULT_CATEGORY_ID`) are the same. Highlights: `media.path` (default `images`) is the library root, `media.max_kb` (5120) caps uploads, `preview_ttl_minutes` (30) bounds preview links, `url` maps public post URLs (string or array keyed by category type plus `default`), and `settings.allowed_keys` must never hold secrets or raw embeds.
+See the Vietnamese table above: keys, defaults and env vars (`APEXSEO_NAME`, `APEXSEO_MEDIA_DISK`, `APEXSEO_MEDIA_PATH`, `APEXSEO_DEFAULT_CATEGORY_ID`) are the same. Highlights: `media.path` (default `images`) is the library root, `media.max_kb` (5120) caps uploads, `preview_ttl_minutes` (30) bounds preview links, `url` maps public post URLs (string or array keyed by category type plus `default`), `category_url` does the same for categories, `content` declares other content types (products, pages…: `model`, `label`, `url`, `columns`), and `settings.allowed_keys` must never hold secrets or raw embeds.
 
 ## API
 
-Prefix `/api/seo`; every route except `connector` and `login` needs a Sanctum token. Endpoints, abilities and purposes are listed in the Vietnamese API table above. MCP tools: `list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`, `list_categories`, `create_category`, `list_users`, `create_user`, `get_settings`, `update_settings`, `seo_health`, `list_media`. Uploads are REST-only (MCP cannot carry files).
+Prefix `/api/seo`; every route except `connector` and `login` needs a Sanctum token. Endpoints, abilities and purposes are listed in the Vietnamese API table above; `/content/{type}` reads and updates configured non-post models (`content:read`, `content:write`, status never changes). MCP tools: `list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`, `list_categories`, `create_category`, `list_users`, `create_user`, `get_settings`, `update_settings`, `seo_health`, `list_media`. Uploads are REST-only (MCP cannot carry files).
 
 ## Security
 
@@ -281,7 +286,7 @@ php artisan optimize:clear
 
 `optimize:clear` drops the cached provider class name. Config, env vars, routes, abilities and the API are unchanged; nothing else changes on the site. The package `replace`s the old name, so existing `apexseo/laravel-connector` constraints stay satisfied.
 
-If the site published `config/apexseo.php` earlier, add `posts:preview`, `media:read` and `media:write` to `editor` and `admin`, and set `media.path`. Old tokens lack the new abilities: sign the site account in again in the app.
+If the site published `config/apexseo.php` earlier, add `posts:preview`, `media:read`, `media:write` and `content:write` to `editor` and `admin`, `content:read` to all three roles, set `media.path`, and declare `content` and `category_url` where needed. Old tokens lack the new abilities: sign the site account in again in the app.
 
 ## Testing
 

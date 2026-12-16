@@ -268,6 +268,7 @@ class CategoryController extends Controller
             'parent_id' => $get('parent_id'),
             'name' => $get('name'),
             'slug' => $get('slug'),
+            'url' => $this->url($c, (string) $get('slug'), $get('type')),
             'type' => $get('type'),
             'description' => $get('description'),
             'image' => $get('image'),
@@ -280,5 +281,16 @@ class CategoryController extends Controller
             'created_at' => ModelSchema::formatDate($c->created_at),
             'updated_at' => ModelSchema::formatDate($c->updated_at),
         ];
+    }
+
+    /** `apexseo.category_url`: a string pattern, an array keyed by category type with a `default`, or null for none. */
+    private function url(Model $c, string $slug, mixed $type): ?string
+    {
+        $pattern = config('apexseo.category_url');
+        if (is_array($pattern)) {
+            $pattern = $pattern[(string) $type] ?? $pattern['default'] ?? null;
+        }
+
+        return is_string($pattern) && $pattern !== '' && $slug !== '' ? url(strtr($pattern, ['{slug}' => $slug, '{id}' => (string) $c->getKey()])) : null;
     }
 }
