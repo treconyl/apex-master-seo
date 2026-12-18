@@ -47,7 +47,7 @@ class McpController extends Controller
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => [
                     'name' => 'apexseo-laravel-connector',
-                    'version' => '2.2.1',
+                    'version' => '2.5.0',
                 ],
             ]),
             'ping' => $this->rpcResult($id, (object) []),

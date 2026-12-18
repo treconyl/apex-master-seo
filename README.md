@@ -2,7 +2,7 @@
 
 ![PHP](https://img.shields.io/badge/PHP-%5E8.1-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-10.20%E2%80%9313-FF2D20?logo=laravel&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.2.1-blue)
+![Version](https://img.shields.io/badge/version-2.5.0-blue)
 ![License](https://img.shields.io/badge/license-proprietary-lightgrey)
 
 **Tiếng Việt** · [English](#english)
@@ -72,6 +72,20 @@ $user->createToken('Apex SEO Master', ['posts:read', 'posts:draft', 'seo:read'])
 
 Token `['*']` chỉ được chấp nhận khi `allow_wildcard_tokens = true` (mặc định).
 
+### Thông số và bộ ảnh cho sản phẩm (2.5)
+
+`GET /content/{type}/{id}` trả thêm `specifications` (`[{label, value}]`), `gallery` (danh sách URL ảnh), `image_alt`, `category_id`. `PATCH` và `POST /content/{type}` nhận cùng các trường: `specifications` tối đa 500 dòng (`label` ≤ 255, `value` ≤ 2000, bỏ thẻ HTML), `gallery` tối đa 30 ảnh của chính website (lưu dạng `/storage/...` như trang quản trị), `image_alt` ≤ 255, `category_id` phải tồn tại. Cột nằm trong `content.<loại>.columns` (`specifications`, `gallery` mặc định `multiple_image`, `image_alt`, `category_id`; `null` = loại này không có). Gửi trường không hỗ trợ trả 422 nêu tên trường; ảnh ở website khác trả 422. `GET /connector` có `content_types` liệt kê trường ghi được của từng loại. Không cần migration mới.
+
+### Token đăng bài khi tắt máy (2.4)
+
+Khi chủ website bật "Đăng khi tắt máy", ứng dụng gọi `POST /api/seo/tokens/cloud` (bằng token `editor`/`admin` đang đăng nhập) để lấy một token riêng tên `ApexSEO Cloud`, chỉ có `posts:draft` và `posts:publish`: tạo bài mới và đăng bài do Apex SEO Master tạo. Token này **không** đọc, sửa, gỡ hay xoá bài, không đụng tới ảnh, cài đặt, người dùng, danh mục và không tạo thêm token. Mỗi lần gọi lại sẽ thu hồi token `ApexSEO Cloud` cũ.
+
+Thu hồi: tắt "Đăng khi tắt máy" trong ứng dụng (gọi `DELETE /api/seo/tokens/cloud`), hoặc xoá tay:
+
+```php
+$user->tokens()->where('name', 'ApexSEO Cloud')->delete();
+```
+
 ## Cấu hình
 
 `config/apexseo.php` (biến môi trường ghi trong ngoặc):
@@ -113,6 +127,7 @@ Tiền tố `/api/seo`. Mọi route trừ `connector` và `login` cần Sanctum 
 | POST | `/login` | công khai | Đăng nhập, nhận token |
 | POST | `/logout` | token | Thu hồi token hiện tại |
 | GET | `/ping`, `/me` | token | Kiểm tra token, thông tin tài khoản và vai trò |
+| POST, DELETE | `/tokens/cloud` | `posts:publish` (POST) / token | Cấp / thu hồi token đăng khi tắt máy (`{token, abilities}` / `{revoked}`) |
 | GET | `/posts` | `posts:read` | Danh sách bài (`status`, `category_id`, `q`, `page`, `per_page`) |
 | GET | `/posts/{id}` | `posts:read` | Chi tiết bài |
 | POST | `/posts` | `posts:draft` (+ `posts:publish` nếu `status=published`) | Tạo bài |
@@ -121,11 +136,16 @@ Tiền tố `/api/seo`. Mọi route trừ `connector` và `login` cần Sanctum 
 | DELETE | `/posts/{id}` | `posts:delete` | Xoá mềm |
 | GET | `/media` | `media:read` | Thư mục con và ảnh của một thư mục (`folder`, `q`, `page`, `per_page` ≤ 100) |
 | POST | `/media` | `media:write` | Tải ảnh lên (multipart `file`, `alt`, `folder`) |
+| POST | `/media/folders` | `media:write` | Tạo thư mục (`name`, `folder` cha; tên được viết không dấu) (2.5) |
+| PATCH | `/media` | `media:write` | Đổi tên ảnh hoặc thư mục (`path`, `name`, `force`); ảnh giữ đuôi tệp (2.5) |
+| POST | `/media/move`, `/media/copy` | `media:write` | Di chuyển / sao chép tối đa 50 ảnh (`paths`, `to`, `force` khi di chuyển); tên trùng thêm `-1`, `-2` (2.5) |
+| POST | `/media/delete` | `media:write` | Xoá tối đa 50 ảnh hoặc thư mục rỗng (`paths`, `force`). Ảnh đang dùng trong bài viết, sản phẩm, trang hay danh mục: trả 409 kèm danh sách, không đổi gì cho tới khi gửi lại với `force: true` (2.5) |
 | POST | `/preview` | `posts:preview` | Tạo link xem trước bản nháp, trả `{url, expires_at}` |
 | GET | `/seo-preview/{id}` | URL có chữ ký | Trang xem trước (ngoài tiền tố `/api/seo`) |
 | GET | `/content` | `content:read` | Các loại nội dung đã cấu hình (sản phẩm, trang…) kèm số lượng |
 | GET | `/content/{type}`, `/content/{type}/{id}` | `content:read` | Danh sách (`status`, `category_id`, `q`, `page`, `per_page` ≤ 100) / chi tiết kèm `content_html` |
-| PATCH | `/content/{type}/{id}` | `content:write` | Sửa tiêu đề, slug, nội dung, meta, ảnh; không bao giờ đổi trạng thái |
+| PATCH | `/content/{type}/{id}` | `content:write` | Sửa tiêu đề, slug, nội dung, meta, ảnh, `image_alt`, `specifications`, `gallery`, `category_id`; không bao giờ đổi trạng thái (2.5) |
+| POST | `/content/{type}` | `content:write` | Tạo mới (nháp hoặc đã đăng) kèm thông số, bộ ảnh, danh mục (2.5) |
 | GET | `/categories` | `categories:read` | Danh sách danh mục (`type`, `status`, `parent_id`, `q`) |
 | POST, PATCH, DELETE | `/categories`, `/categories/{id}` | `categories:write` | Tạo / sửa / xoá danh mục |
 | GET | `/roles`, `/users` | `users:read` | Vai trò, người dùng (`type`, `status`, `q`) |
@@ -258,13 +278,19 @@ $user->createToken('Apex SEO Master', ['posts:read', 'posts:draft', 'seo:read'])
 
 `['*']` tokens are accepted only while `allow_wildcard_tokens = true` (default).
 
+### Cloud publish token (2.4)
+
+With "publish while the app is closed" on, the app calls `POST /api/seo/tokens/cloud` (using the signed-in `editor`/`admin` token) to get a separate token named `ApexSEO Cloud` holding only `posts:draft` and `posts:publish`: it creates new posts and publishes posts ApexSEO created. It cannot read, edit, unpublish or delete posts, touch media, settings, users or categories, or mint further tokens. Calling again revokes the previous `ApexSEO Cloud` token.
+
+Revoke it by turning the setting off in the app (`DELETE /api/seo/tokens/cloud`) or by hand: `$user->tokens()->where('name', 'ApexSEO Cloud')->delete();`
+
 ## Configuration
 
 See the Vietnamese table above: keys, defaults and env vars (`APEXSEO_NAME`, `APEXSEO_MEDIA_DISK`, `APEXSEO_MEDIA_PATH`, `APEXSEO_DEFAULT_CATEGORY_ID`) are the same. Highlights: `media.path` (default `images`) is the library root, `media.max_kb` (5120) caps uploads, `preview_ttl_minutes` (30) bounds preview links, `url` maps public post URLs (string or array keyed by category type plus `default`), `category_url` does the same for categories, `content` declares other content types (products, pages…: `model`, `label`, `url`, `columns`), and `settings.allowed_keys` must never hold secrets or raw embeds.
 
 ## API
 
-Prefix `/api/seo`; every route except `connector` and `login` needs a Sanctum token. Endpoints, abilities and purposes are listed in the Vietnamese API table above; `/content/{type}` reads and updates configured non-post models (`content:read`, `content:write`, status never changes). MCP tools: `list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`, `list_categories`, `create_category`, `list_users`, `create_user`, `get_settings`, `update_settings`, `seo_health`, `list_media`. Uploads are REST-only (MCP cannot carry files).
+Prefix `/api/seo`; every route except `connector` and `login` needs a Sanctum token. Endpoints, abilities and purposes are listed in the Vietnamese API table above; `/content/{type}` reads, updates and (2.5, `POST`) creates items of configured non-post models (`content:read`, `content:write`; PATCH never changes status; POST makes a draft or published item) and carries `specifications`, `gallery`, `image_alt`, `category_id` where the table has the columns; `GET /connector` lists `content_types` for feature detection. MCP tools: `list_posts`, `get_post`, `create_post`, `update_post`, `publish_post`, `list_categories`, `create_category`, `list_users`, `create_user`, `get_settings`, `update_settings`, `seo_health`, `list_media`. Uploads are REST-only (MCP cannot carry files).
 
 ## Security
 

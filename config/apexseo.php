@@ -149,9 +149,11 @@ return [
     // null = the connector returns no category URL. Default matches the laravel-base route `chuyen-muc/{slug}`.
     'category_url' => '/chuyen-muc/{slug}',
 
-    // Other content models listed by GET /api/seo/content and edited (SEO fields only) by PATCH /api/seo/content/{type}/{id}.
+    // Other content models listed by GET /api/seo/content, edited by PATCH and created by POST /api/seo/content/{type}.
     // A type whose model class does not exist is skipped. `columns` overrides only the fields that differ from:
-    // title, slug, content_html=>content, meta_title, meta_description, meta_keywords, category_id, image, status, published_at
+    // title, slug, content_html=>content, meta_title, meta_description, meta_keywords, category_id, image, status, published_at,
+    // specifications, gallery=>multiple_image, image_alt, author=>user_id
+    // (specifications and gallery use the model's own array cast, or a JSON string column when it has none)
     // (set a field to null when the table lacks it). Defaults match the laravel-base template.
     'content' => [
         'product' => [

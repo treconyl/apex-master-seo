@@ -168,6 +168,7 @@ class PostController extends Controller
     public function update(Request $request, string $id)
     {
         $this->auth->can($request, 'posts:draft');
+        $this->refuseCloudToken($request);
         $post = $this->liveOrFail($id);
         $this->assertOwnedIfStrict((string) $post->getKey());
 
@@ -250,6 +251,12 @@ class PostController extends Controller
         $this->auth->can($request, 'posts:publish');
         $post = $this->liveOrFail($id);
         $this->assertOwnedIfStrict((string) $post->getKey());
+        // The cloud token publishes only posts ApexSEO created, never someone else's draft.
+        abort_if(
+            $this->auth->isCloudToken($request) && ! $this->refs()->where('post_key', (string) $post->getKey())->exists(),
+            403,
+            'Token đăng khi tắt máy chỉ đăng được bài do Apex SEO Master tạo.'
+        );
 
         $pubAtCol = ModelSchema::col('columns', 'published_at');
         $payload = ['status' => config('apexseo.status.published', 'published')];
@@ -266,6 +273,7 @@ class PostController extends Controller
     public function unpublish(Request $request, string $id): array
     {
         $this->auth->can($request, 'posts:publish');
+        $this->refuseCloudToken($request);
         $post = $this->liveOrFail($id);
         $this->assertOwnedIfStrict((string) $post->getKey());
 
@@ -285,6 +293,11 @@ class PostController extends Controller
         ModelSchema::softDelete($post);
 
         return ['deleted' => true, 'id' => $post->getKey()];
+    }
+
+    private function refuseCloudToken(Request $request): void
+    {
+        abort_if($this->auth->isCloudToken($request), 403, 'Token đăng khi tắt máy chỉ được tạo và đăng bài mới.');
     }
 
     private function assertOwnedIfStrict(string $id): void

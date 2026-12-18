@@ -7,6 +7,7 @@ use Treconyl\ApexMasterSeo\Support\ModelSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -27,10 +28,18 @@ class AuthController extends Controller
             $modules = array_values(array_diff($modules, ['mcp']));
         }
 
+        try {
+            // Cached 10 min per content config: the public probe must not list table schemas on every hit.
+            $types = Cache::remember('apexseo.content_types.'.md5((string) json_encode(config('apexseo.content'))), 600, fn () => ContentController::capabilities());
+        } catch (\Throwable) { // unreachable database must not break the public probe
+            $types = [];
+        }
+
         return [
             'apexseo' => 2,
             'name' => config('apexseo.name'),
             'modules' => $modules,
+            'content_types' => $types === [] ? (object) [] : $types,
         ];
     }
 

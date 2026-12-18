@@ -12,7 +12,10 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class Authorizer
 {
-    public const MODULES = ['posts', 'categories', 'content', 'users', 'settings', 'seo', 'media', 'preview', 'mcp'];
+    public const MODULES = ['posts', 'categories', 'content', 'users', 'settings', 'seo', 'media', 'preview', 'mcp', 'cloud_token'];
+
+    /** Name of the scoped token the app hands to its cloud publisher. */
+    public const CLOUD_TOKEN = 'ApexSEO Cloud';
 
     /** Resolve the ApexSEO connector role for $user, or null (deny by default). */
     public function role(mixed $user): ?string
@@ -300,6 +303,13 @@ class Authorizer
         );
 
         return $role;
+    }
+
+    public function isCloudToken(Request $request): bool
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        return $token instanceof PersonalAccessToken && $token->name === self::CLOUD_TOKEN;
     }
 
     /** Require token + live role + specific ability. */
